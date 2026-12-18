@@ -1,0 +1,1606 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ViraCRM - Saha & B2B</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { -webkit-tap-highlight-color: transparent; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    #loginScreen {
+      background-color: #0f172a;
+      background-image: linear-gradient(to bottom, rgba(15, 23, 42, 0.72), rgba(15, 23, 42, 0.88)), url('login-bg.jpg');
+      background-size: cover;
+      background-position: center;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 pb-24">
+
+  <!-- TOAST BİLDİRİMİ (Hata & Bilgi) -->
+  <div id="toastBox" class="fixed top-4 left-1/2 -translate-x-1/2 z-[60] hidden max-w-xs w-[90%] px-4 py-2.5 rounded-xl bg-slate-900/95 text-white text-xs font-medium shadow-xl border border-slate-700 text-center transition-all"></div>
+
+  <!-- GİRİŞ / KAYIT EKRANI -->
+  <div id="loginScreen" class="fixed inset-0 text-white z-50 flex items-center justify-center p-5 overflow-y-auto">
+    <div class="w-full max-w-sm bg-slate-900/85 backdrop-blur-md rounded-2xl p-6 shadow-2xl border border-slate-700/80 my-auto">
+      <div class="flex items-center gap-3 mb-5">
+        <img src="logo.png" alt="ViraCRM" class="w-12 h-12 rounded-xl object-cover shadow-lg border border-slate-700/60" />
+        <div>
+          <h1 class="text-xl font-bold tracking-tight">Vira<span class="text-sky-400">CRM</span></h1>
+          <p class="text-xs text-slate-400">Profesyonel Saha & B2B Takip</p>
+        </div>
+      </div>
+
+      <!-- Sekmeler: Giriş Yap / Kayıt Ol -->
+      <div class="grid grid-cols-2 bg-slate-950/80 p-1 rounded-xl mb-5 border border-slate-800">
+        <button type="button" id="tabLogin" onclick="switchAuthMode('login')"
+          class="py-2 rounded-lg text-xs font-bold bg-blue-600 text-white transition cursor-pointer">
+          Giriş Yap
+        </button>
+        <button type="button" id="tabRegister" onclick="switchAuthMode('register')"
+          class="py-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition cursor-pointer">
+          Yeni Kayıt
+        </button>
+      </div>
+
+      <!-- Hata / Bilgi Kutusu -->
+      <div id="authAlert" class="hidden mb-4 p-3 rounded-xl text-xs font-medium bg-rose-500/20 border border-rose-500/50 text-rose-200"></div>
+
+      <div class="space-y-3.5">
+        <!-- Sadece Kayıt Olurken Görünen Alanlar -->
+        <div id="registerFields" class="hidden space-y-3.5">
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">Adın Soyadın (Satışçı) *</label>
+            <input id="regName" type="text" placeholder="Örn: Burak Yiğit"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-800/90 border border-slate-700 text-sm focus:outline-none focus:border-blue-500" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">Firma / Ekip Kodu *</label>
+            <input id="regTeam" type="text" placeholder="Örn: EKIP2026"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-800/90 border border-slate-700 text-sm uppercase focus:outline-none focus:border-blue-500" />
+            <p class="text-[11px] text-slate-400 mt-1">Aynı ekip kodunu giren ekip arkadaşlarınla ortak çalışırsın.</p>
+          </div>
+        </div>
+
+        <!-- Ortak Alanlar: E-posta ve Şifre -->
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">E-posta Adresi *</label>
+          <input id="authEmail" type="email" placeholder="ornek@firma.com"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-800/90 border border-slate-700 text-sm focus:outline-none focus:border-blue-500" />
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="block text-xs text-slate-300">Şifre *</label>
+            <button type="button" id="forgotBtn" onclick="resetPassword()" class="text-[11px] text-blue-400 hover:underline cursor-pointer">
+              Şifremi Unuttum
+            </button>
+          </div>
+          <input id="authPassword" type="password" placeholder="En az 6 karakter"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-800/90 border border-slate-700 text-sm focus:outline-none focus:border-blue-500" />
+        </div>
+
+        <button type="button" id="authSubmitBtn" onclick="handleAuthSubmit()"
+          class="w-full py-3 mt-2 rounded-xl bg-blue-600 hover:bg-blue-500 font-semibold text-sm shadow-lg transition active:scale-95 cursor-pointer">
+          Giriş Yap
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ÜST BAR -->
+  <header class="bg-slate-900 text-white sticky top-0 z-30 px-4 py-3 shadow-md">
+    <div class="max-w-4xl mx-auto flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <img src="logo.png" alt="ViraCRM" class="w-9 h-9 rounded-xl object-cover border border-slate-700 shrink-0" />
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base font-bold leading-none">Vira<span class="text-sky-400">CRM</span></h1>
+            <span id="teamBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-blue-900/80 border border-blue-700 font-semibold text-blue-200">Ekip</span>
+          </div>
+          <p id="userLabel" class="text-xs text-slate-400 mt-1 font-medium">Yükleniyor...</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2.5">
+        <span id="syncDot" class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+        <button type="button" onclick="openSettingsModal()" title="Ayarlar"
+          class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center border border-slate-700 transition active:scale-95 cursor-pointer">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Sekmeler, Filtre & İstatistik -->
+  <div class="max-w-4xl mx-auto px-4 mt-3 space-y-2.5 sticky top-[61px] z-20 bg-slate-100/95 backdrop-blur py-2">
+    <!-- İki Bölmeli Üst Geçiş Sekmesi -->
+    <div class="grid grid-cols-2 bg-slate-200/90 p-1 rounded-xl border border-slate-300/80">
+      <button type="button" id="mainTab-pipeline" onclick="switchMainTab('pipeline')"
+        class="py-2 px-3 rounded-lg text-xs font-bold bg-slate-900 text-white shadow-2xs transition flex items-center justify-center gap-1.5 cursor-pointer">
+        <span>Satış Hunisi</span>
+        <span id="tabCnt-pipeline" class="text-[10px] px-1.5 py-0.2 rounded-full bg-white/15 text-slate-200">0</span>
+      </button>
+      <button type="button" id="mainTab-customers" onclick="switchMainTab('customers')"
+        class="py-2 px-3 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1.5 cursor-pointer">
+        <span>Müşterilerim</span>
+        <span id="tabCnt-customers" class="text-[10px] px-1.5 py-0.2 rounded-full bg-slate-300/80 text-slate-700">0</span>
+      </button>
+    </div>
+
+    <div class="flex gap-2">
+      <input id="searchInput" oninput="renderList()" type="text" placeholder="Firma, yetkili, konum veya not ara..."
+        class="flex-1 bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-slate-500 shadow-2xs" />
+      <select id="ownerFilter" onchange="renderList()" class="bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none">
+        <option value="ALL">Tüm Ekip</option>
+        <option value="ME">Sadece Benim</option>
+      </select>
+    </div>
+
+    <!-- Satış Hunisi Aşama Filtreleri (Sadece Satış Hunisi sekmesinde görünür) -->
+    <div id="pipelineFilterBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+      <button onclick="setStageFilter('ALL')" id="flt-ALL" class="filter-btn active px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-900 text-white shrink-0">
+        Tümü (<span id="cnt-ALL">0</span>)
+      </button>
+      <button onclick="setStageFilter('white')" id="flt-white" class="filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-white border border-slate-300 text-slate-700 shrink-0 flex items-center gap-1.5">
+        <span class="w-2.5 h-2.5 rounded-full bg-white border border-slate-400"></span> <span id="lbl-flt-white">Lead</span> (<span id="cnt-white">0</span>)
+      </button>
+      <button onclick="setStageFilter('gray')" id="flt-gray" class="filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-200 text-slate-800 shrink-0 flex items-center gap-1.5">
+        <span class="w-2.5 h-2.5 rounded-full bg-slate-500"></span> <span id="lbl-flt-gray">Görüşüldü</span> (<span id="cnt-gray">0</span>)
+      </button>
+      <button onclick="setStageFilter('blue')" id="flt-blue" class="filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800 shrink-0 flex items-center gap-1.5">
+        <span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span> <span id="lbl-flt-blue">Son Karar</span> (<span id="cnt-blue">0</span>)
+      </button>
+      <button onclick="setStageFilter('green')" id="flt-green" class="filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 shrink-0 flex items-center gap-1.5">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span> <span id="lbl-flt-green">Olumlu</span> (<span id="cnt-green">0</span>)
+      </button>
+      <button onclick="setStageFilter('red')" id="flt-red" class="filter-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 shrink-0 flex items-center gap-1.5">
+        <span class="w-2.5 h-2.5 rounded-full bg-rose-600"></span> <span id="lbl-flt-red">Olumsuz</span> (<span id="cnt-red">0</span>)
+      </button>
+    </div>
+  </div>
+
+  <!-- Müşteri Listesi -->
+  <main class="max-w-4xl mx-auto px-4 pt-2">
+    <div id="customerList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+  </main>
+
+  <!-- YENİ MÜŞTERİ EKLE BUTONU (Sabit) -->
+  <button onclick="openModal()" class="fixed bottom-5 right-5 z-30 bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold px-5 py-3.5 rounded-full shadow-lg flex items-center gap-2 active:scale-95 transition">
+    <span>➕</span> <span id="fabLabel">Yeni Müşteri Ekle</span>
+  </button>
+
+  <!-- MÜŞTERİ EKLE / DÜZENLE MODALI -->
+  <div id="customerModal" class="fixed inset-0 z-40 hidden bg-slate-900/60 backdrop-blur-xs flex items-end md:items-center justify-center p-0 md:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-2xl md:rounded-2xl p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div class="flex items-center gap-2">
+          <h2 id="modalTitle" class="font-bold text-base text-slate-900">Yeni Müşteri</h2>
+          <button type="button" id="modalActiveToggleBtn" onclick="toggleModalActiveCustomer()"
+            class="px-2.5 py-1 rounded-full text-[11px] font-bold border transition cursor-pointer">
+            ☆ Müşteri Yap
+          </button>
+        </div>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700 text-2xl leading-none">&times;</button>
+      </div>
+
+      <input type="hidden" id="editId" />
+
+      <div>
+        <label class="block text-xs font-semibold text-slate-500 mb-1.5">Aşama Rengi</label>
+        <div class="grid grid-cols-5 gap-1.5" id="stageSelector">
+          <button type="button" onclick="selectStage('white')" data-stage="white" id="opt-stage-white" class="stage-opt py-2 rounded-xl border-2 border-slate-400 bg-white text-xs font-semibold text-slate-700 truncate px-1">Lead</button>
+          <button type="button" onclick="selectStage('gray')" data-stage="gray" id="opt-stage-gray" class="stage-opt py-2 rounded-xl border-2 border-transparent bg-slate-200 text-xs font-semibold text-slate-800 truncate px-1">Görüşüldü</button>
+          <button type="button" onclick="selectStage('blue')" data-stage="blue" id="opt-stage-blue" class="stage-opt py-2 rounded-xl border-2 border-transparent bg-blue-100 text-xs font-semibold text-blue-800 truncate px-1">Karar</button>
+          <button type="button" onclick="selectStage('green')" data-stage="green" id="opt-stage-green" class="stage-opt py-2 rounded-xl border-2 border-transparent bg-emerald-100 text-xs font-semibold text-emerald-800 truncate px-1">Olumlu</button>
+          <button type="button" onclick="selectStage('red')" data-stage="red" id="opt-stage-red" class="stage-opt py-2 rounded-xl border-2 border-transparent bg-rose-100 text-xs font-semibold text-rose-800 truncate px-1">Olumsuz</button>
+        </div>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 mb-1">Firma / İşletme Adı *</label>
+          <input id="companyInput" type="text" placeholder="Örn: Anadolu Gıda" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-slate-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 mb-1">Yetkili Kişi</label>
+            <input id="contactInput" type="text" placeholder="Örn: Ahmet Bey" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-slate-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 mb-1">Telefon</label>
+            <input id="phoneInput" type="tel" placeholder="05xx xxx xx xx" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-slate-500" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 mb-1">Tutar (₺)</label>
+            <input id="amountInput" type="text" placeholder="Örn: 50.000" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-slate-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 mb-1">Sonraki Ziyaret</label>
+            <input id="nextDateInput" type="date" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm text-slate-700 focus:outline-none" />
+          </div>
+        </div>
+
+        <!-- KONUM / ADRES / HARİTA LİNKİ -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 mb-1">Konum (Adres veya Harita Linki)</label>
+          <div class="flex items-center gap-1.5">
+            <input id="locationInput" type="text" placeholder="Adres yazın veya GPS ile alın..."
+              class="flex-1 min-w-0 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-slate-500" />
+            <button type="button" id="getLocationBtn" onclick="getCurrentLocation()" title="Şu Anki Konumumu Al"
+              class="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 text-xs font-semibold shrink-0 flex items-center gap-1 transition active:scale-95 cursor-pointer">
+              <span>📍</span>
+              <span id="getLocationBtnText">Konum Al</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- HIZLI SİPARİŞ TAKİBİ (AKTİF MÜŞTERİLERDE GÖRÜNÜR) -->
+        <div id="orderSection" class="hidden pt-2 border-t border-slate-100 space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="block text-xs font-bold text-slate-700">Siparişler</label>
+            <span id="orderHistoryCount" class="text-[10px] font-medium text-slate-400"></span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <input id="orderItemsInput" type="text" placeholder="Örn: 50 koli su, 10 maden suyu"
+              onkeydown="if(event.key==='Enter'){ event.preventDefault(); addQuickOrder(); }"
+              class="flex-1 min-w-0 border border-slate-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-slate-500" />
+            <input id="orderAmountInput" type="text" placeholder="Tutar ₺"
+              onkeydown="if(event.key==='Enter'){ event.preventDefault(); addQuickOrder(); }"
+              class="w-20 border border-slate-300 rounded-xl px-2.5 py-2 text-xs focus:outline-none focus:border-slate-500" />
+            <button type="button" onclick="addQuickOrder()"
+              class="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shrink-0 transition active:scale-95 cursor-pointer">
+              Ekle
+            </button>
+          </div>
+          <div id="orderHistoryList" class="space-y-1.5 max-h-40 overflow-y-auto pr-0.5"></div>
+        </div>
+
+        <!-- GÖRÜŞME NOTU (HER AÇILIŞTA BOŞ GİRİŞ + KRONOLOJİK NOT GEÇMİŞİ) -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 mb-1">Görüşme Notu Ekle</label>
+          <div class="relative">
+            <textarea id="noteInput" rows="2" oninput="handleNoteInput()" placeholder="Yeni not yazın veya mikrofona dokunup konuşun..."
+              class="w-full border border-slate-300 rounded-xl pl-3.5 pr-12 py-2.5 text-sm focus:outline-none focus:border-slate-500 transition"></textarea>
+            <button type="button" id="noteActionBtn" onclick="handleNoteAction()" title="Sesli Not"
+              class="absolute right-2 bottom-2.5 w-8 h-8 rounded-full flex items-center justify-center bg-slate-100 text-slate-600 hover:bg-slate-200 transition active:scale-90 cursor-pointer">
+              <svg id="micSvg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                <line x1="12" y1="19" x2="12" y2="22"/>
+              </svg>
+              <svg id="sendSvg" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+            </button>
+          </div>
+
+          <!-- KRONOLOJİK NOT GEÇMİŞİ LİSTESİ (EN YENİSİ ÜSTTE) -->
+          <div id="noteHistorySection" class="hidden mt-2.5 space-y-1.5">
+            <div class="flex items-center justify-between px-0.5">
+              <span class="text-[11px] font-semibold text-slate-400">Not Geçmişi</span>
+              <span id="noteHistoryCount" class="text-[10px] font-medium text-slate-400"></span>
+            </div>
+            <div id="noteHistoryList" class="space-y-1.5 max-h-44 overflow-y-auto pr-0.5"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between pt-2">
+        <button type="button" id="deleteBtn" onclick="deleteCustomer()" class="hidden text-xs font-semibold text-rose-600 hover:underline">Müşteriyi Sil</button>
+        <div class="flex gap-2 ml-auto">
+          <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">İptal</button>
+          <button type="button" onclick="saveCustomer()" class="px-5 py-2 rounded-xl text-sm font-semibold bg-slate-900 text-white hover:bg-slate-800">Kaydet</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AYARLAR (SETTINGS) MODALI -->
+  <div id="settingsModal" onclick="if(event.target===this) closeSettingsModal()" class="fixed inset-0 z-40 hidden bg-slate-900/60 backdrop-blur-xs flex items-end md:items-center justify-center p-0 md:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-2xl md:rounded-2xl p-5 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h2 class="font-bold text-base text-slate-900">Ayarlar</h2>
+        <button type="button" onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-700 text-2xl leading-none cursor-pointer">&times;</button>
+      </div>
+
+      <!-- 1. SATIŞ PİRAMİDİ AŞAMALARI -->
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-700">Satış Piramidi Aşamaları</span>
+          <button type="button" onclick="resetPipelineLabels()" class="text-[11px] font-semibold text-slate-500 hover:text-slate-800 underline cursor-pointer">
+            Varsayılana Sıfırla
+          </button>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="flex items-center gap-2">
+            <span class="w-3.5 h-3.5 rounded-full bg-white border-2 border-slate-400 shrink-0"></span>
+            <input id="setStage-white" type="text" maxlength="20" placeholder="Lead"
+              class="flex-1 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-medium text-slate-800 focus:outline-none focus:border-slate-500" />
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-3.5 h-3.5 rounded-full bg-slate-500 shrink-0"></span>
+            <input id="setStage-gray" type="text" maxlength="20" placeholder="Görüşüldü"
+              class="flex-1 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-medium text-slate-800 focus:outline-none focus:border-slate-500" />
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-3.5 h-3.5 rounded-full bg-blue-600 shrink-0"></span>
+            <input id="setStage-blue" type="text" maxlength="20" placeholder="Son Karar"
+              class="flex-1 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-medium text-slate-800 focus:outline-none focus:border-slate-500" />
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-3.5 h-3.5 rounded-full bg-emerald-600 shrink-0"></span>
+            <input id="setStage-green" type="text" maxlength="20" placeholder="Olumlu"
+              class="flex-1 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-medium text-slate-800 focus:outline-none focus:border-slate-500" />
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-3.5 h-3.5 rounded-full bg-rose-600 shrink-0"></span>
+            <input id="setStage-red" type="text" maxlength="20" placeholder="Olumsuz"
+              class="flex-1 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-medium text-slate-800 focus:outline-none focus:border-slate-500" />
+          </div>
+        </div>
+
+        <button type="button" onclick="savePipelineLabels()"
+          class="w-full py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition active:scale-[0.99] cursor-pointer">
+          Aşama İsimlerini Kaydet
+        </button>
+      </div>
+
+      <!-- 2. VERİ YEDEKLEME (CSV DIŞA AKTAR) -->
+      <div class="pt-3 border-t border-slate-100 space-y-1.5">
+        <span class="block text-xs font-bold text-slate-700">Veri Yedekleme</span>
+        <button type="button" onclick="downloadTeamCSV()"
+          class="w-full py-2.5 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 text-xs font-semibold flex items-center justify-between transition active:scale-[0.99] cursor-pointer">
+          <span>Müşteri Listesini İndir (CSV)</span>
+          <span class="text-slate-500">⬇</span>
+        </button>
+      </div>
+
+      <!-- 3. EKİP VE HESAP BİLGİSİ -->
+      <div class="pt-3 border-t border-slate-100 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="block text-xs font-bold text-slate-700">Ekip ve Hesap</span>
+          <span id="settingsRoleBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">Personel</span>
+        </div>
+
+        <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2">
+          <div class="min-w-0">
+            <p class="text-[11px] text-slate-500">Aktif Ekip Kodu</p>
+            <p id="settingsTeamCode" class="text-xs font-bold text-slate-900 tracking-wide truncate">-</p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" id="rotateTeamCodeBtn" onclick="rotateTeamCode()" title="Ekip Kodunu Yenile"
+              class="hidden px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-300 text-xs font-semibold text-amber-800 flex items-center gap-1 transition active:scale-95 cursor-pointer">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="23 4 23 10 17 10"/>
+                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+              </svg>
+              <span>Yenile</span>
+            </button>
+            <button type="button" onclick="copyTeamCode()"
+              class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-xs font-semibold text-slate-700 flex items-center gap-1 transition active:scale-95 cursor-pointer">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+              </svg>
+              <span>Kopyala</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- SADECE YÖNETİCİYE (ADMIN) ÖZEL EKİP ÜYELERİ LİSTESİ -->
+        <div id="adminMembersSection" class="hidden space-y-1.5 pt-1">
+          <div class="flex items-center justify-between px-0.5">
+            <span class="text-[11px] font-bold text-slate-600">Ekip Üyeleri</span>
+            <span id="teamMembersCount" class="text-[10px] font-medium text-slate-400"></span>
+          </div>
+          <div id="teamMembersList" class="space-y-1.5 max-h-40 overflow-y-auto pr-0.5"></div>
+        </div>
+
+        <button type="button" onclick="logoutUser()"
+          class="w-full py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-bold transition active:scale-[0.99] cursor-pointer">
+          Çıkış Yap
+        </button>
+
+        <div class="pt-1 text-center">
+          <button type="button" onclick="deleteMyAccount()"
+            class="text-[11px] font-semibold text-rose-600 hover:text-rose-800 hover:underline py-1 cursor-pointer">
+            Hesabımı Sil
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1. ANINDA ÇALIŞAN ARAYÜZ, KONUM (GPS) & SESLİ NOT (WEB SPEECH API) KONTROLÜ -->
+  <script>
+    window.authMode = 'login';
+    window.isRecordingNote = false;
+    window.wasNoteVoiceEntered = false;
+    window.speechRecognition = null;
+    window.speechSupported = false;
+    let toastTimer = null;
+
+    window.showToast = function(msg) {
+      const box = document.getElementById('toastBox');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => box.classList.add('hidden'), 3000);
+    };
+
+    window.getCurrentLocation = function() {
+      const inp = document.getElementById('locationInput');
+      const btn = document.getElementById('getLocationBtn');
+      const txt = document.getElementById('getLocationBtnText');
+      if (!navigator.geolocation) {
+        window.showToast('Cihazınız konum özelliğini desteklemiyor.');
+        return;
+      }
+      btn.disabled = true;
+      txt.textContent = 'Alınıyor...';
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const lat = pos.coords.latitude.toFixed(6);
+          const lng = pos.coords.longitude.toFixed(6);
+          inp.value = `https://www.google.com/maps?q=${lat},${lng}`;
+          btn.disabled = false;
+          txt.textContent = 'Konum Al';
+          window.showToast('Konum alındı!');
+        },
+        (err) => {
+          btn.disabled = false;
+          txt.textContent = 'Konum Al';
+          if (err.code === 1) {
+            window.showToast('Konum izni reddedildi.');
+          } else {
+            window.showToast('Konum alınamadı, tekrar deneyin.');
+          }
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+      );
+    };
+
+    window.formatLocationLink = function(loc) {
+      const trimmed = (loc || '').trim();
+      if (!trimmed) return '';
+      if (/^https?:\/\//i.test(trimmed)) return trimmed;
+      return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(trimmed)}`;
+    };
+
+    window.showAuthAlert = function(msg, isSuccess = false) {
+      const box = document.getElementById('authAlert');
+      box.textContent = msg;
+      box.classList.remove('hidden', 'bg-rose-500/20', 'border-rose-500/50', 'text-rose-200', 'bg-emerald-500/20', 'border-emerald-500/50', 'text-emerald-200');
+      if (isSuccess) {
+        box.classList.add('bg-emerald-500/20', 'border-emerald-500/50', 'text-emerald-200');
+      } else {
+        box.classList.add('bg-rose-500/20', 'border-rose-500/50', 'text-rose-200');
+      }
+    };
+
+    window.switchAuthMode = function(mode) {
+      window.authMode = mode;
+      document.getElementById('authAlert').classList.add('hidden');
+      const tabLogin = document.getElementById('tabLogin');
+      const tabRegister = document.getElementById('tabRegister');
+      const regFields = document.getElementById('registerFields');
+      const submitBtn = document.getElementById('authSubmitBtn');
+      const forgotBtn = document.getElementById('forgotBtn');
+
+      if (mode === 'login') {
+        tabLogin.className = 'py-2 rounded-lg text-xs font-bold bg-blue-600 text-white transition cursor-pointer';
+        tabRegister.className = 'py-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition cursor-pointer';
+        regFields.classList.add('hidden');
+        forgotBtn.classList.remove('hidden');
+        submitBtn.textContent = 'Giriş Yap';
+      } else {
+        tabRegister.className = 'py-2 rounded-lg text-xs font-bold bg-blue-600 text-white transition cursor-pointer';
+        tabLogin.className = 'py-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition cursor-pointer';
+        regFields.classList.remove('hidden');
+        forgotBtn.classList.add('hidden');
+        submitBtn.textContent = 'Hesap Oluştur ve Başla';
+      }
+    };
+
+    (function initSpeech() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        window.speechSupported = false;
+        return;
+      }
+      window.speechSupported = true;
+      const rec = new SpeechRec();
+      rec.lang = 'tr-TR';
+      rec.continuous = true;
+      rec.interimResults = true;
+
+      let baseText = '';
+
+      rec.onstart = function() {
+        window.isRecordingNote = true;
+        const inp = document.getElementById('noteInput');
+        baseText = inp.value.trim();
+        window.updateNoteActionUI();
+      };
+
+      rec.onresult = function(event) {
+        let finalChunk = '';
+        let interimChunk = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const transcript = event.results[i][0].transcript;
+          if (event.results[i].isFinal) {
+            finalChunk += transcript;
+          } else {
+            interimChunk += transcript;
+          }
+        }
+        if (finalChunk) {
+          baseText = (baseText ? baseText + ' ' : '') + finalChunk.trim();
+          window.wasNoteVoiceEntered = true;
+        }
+        const liveText = (baseText + (interimChunk ? (baseText ? ' ' : '') + interimChunk : '')).trim();
+        document.getElementById('noteInput').value = liveText;
+      };
+
+      rec.onerror = function(event) {
+        window.isRecordingNote = false;
+        window.updateNoteActionUI();
+        if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+          window.showToast('Mikrofon izni verilmedi.');
+        } else if (event.error !== 'no-speech' && event.error !== 'aborted') {
+          window.showToast('Ses algılanamadı, tekrar deneyin.');
+        }
+      };
+
+      rec.onend = function() {
+        window.isRecordingNote = false;
+        window.updateNoteActionUI();
+      };
+
+      window.speechRecognition = rec;
+    })();
+
+    window.stopSpeechSafely = function() {
+      if (window.speechRecognition && window.isRecordingNote) {
+        try { window.speechRecognition.stop(); } catch (e) {}
+      }
+      window.isRecordingNote = false;
+    };
+
+    window.updateNoteActionUI = function() {
+      const inp = document.getElementById('noteInput');
+      const btn = document.getElementById('noteActionBtn');
+      const micSvg = document.getElementById('micSvg');
+      const sendSvg = document.getElementById('sendSvg');
+      if (!btn || !inp) return;
+
+      const hasText = inp.value.trim().length > 0;
+
+      if (window.isRecordingNote) {
+        btn.classList.remove('hidden');
+        btn.title = 'Kaydı Durdur';
+        btn.className = 'absolute right-2 bottom-2.5 w-8 h-8 rounded-full flex items-center justify-center bg-rose-600 text-white animate-pulse shadow-md transition cursor-pointer';
+        micSvg.classList.remove('hidden');
+        sendSvg.classList.add('hidden');
+      } else if (hasText) {
+        btn.classList.remove('hidden');
+        btn.title = 'Notu Ekle';
+        btn.className = 'absolute right-2 bottom-2.5 w-8 h-8 rounded-full flex items-center justify-center bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs transition active:scale-90 cursor-pointer';
+        micSvg.classList.add('hidden');
+        sendSvg.classList.remove('hidden');
+      } else {
+        if (!window.speechSupported) {
+          btn.classList.add('hidden');
+          return;
+        }
+        btn.classList.remove('hidden');
+        btn.title = 'Sesli Not';
+        btn.className = 'absolute right-2 bottom-2.5 w-8 h-8 rounded-full flex items-center justify-center bg-slate-100 text-slate-600 hover:bg-slate-200 transition active:scale-90 cursor-pointer';
+        micSvg.classList.remove('hidden');
+        sendSvg.classList.add('hidden');
+      }
+    };
+
+    window.handleNoteInput = function() {
+      if (!document.getElementById('noteInput').value.trim()) {
+        window.wasNoteVoiceEntered = false;
+      }
+      window.updateNoteActionUI();
+    };
+
+    window.handleNoteAction = function() {
+      const inp = document.getElementById('noteInput');
+      const hasText = inp.value.trim().length > 0;
+
+      if (window.isRecordingNote) {
+        window.stopSpeechSafely();
+        window.updateNoteActionUI();
+        return;
+      }
+
+      if (hasText) {
+        const editId = document.getElementById('editId').value;
+        if (editId && typeof window.quickAddNoteToHistory === 'function') {
+          window.quickAddNoteToHistory();
+        } else if (typeof window.saveCustomer === 'function') {
+          window.saveCustomer();
+        }
+        return;
+      }
+
+      if (!window.speechSupported || !window.speechRecognition) {
+        window.showToast('Bu cihaz sesli notu desteklemiyor.');
+        return;
+      }
+
+      try {
+        window.speechRecognition.start();
+      } catch (e) {
+        window.stopSpeechSafely();
+        window.updateNoteActionUI();
+      }
+    };
+  </script>
+
+  <!-- 2. FIREBASE SDK & UYGULAMA MANTIĞI -->
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+    import { getDatabase, ref, onValue, set, update, remove, get, off } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      sendPasswordResetEmail,
+      onAuthStateChanged,
+      signOut,
+      deleteUser
+    } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAfgZSGxONknkMJj-IVeBtodH6UoufFfHg",
+      authDomain: "saha-crm-3a253.firebaseapp.com",
+      databaseURL: "https://saha-crm-3a253-default-rtdb.firebaseio.com",
+      projectId: "saha-crm-3a253"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const auth = getAuth(app);
+
+    let currentUserProfile = null;
+    let allCustomers = [];
+    let teamMembers = [];
+    let selectedStage = 'white';
+    let currentStageFilter = 'ALL';
+    let currentMainTab = 'pipeline'; // 'pipeline' | 'customers'
+    let activeModalNotes = [];
+    let activeModalOrders = [];
+    let modalIsActiveCustomer = false;
+    let activeSyncListeners = [];
+    let isIntentionalAuthAction = false;
+
+    function clearTeamListeners() {
+      activeSyncListeners.forEach(({ dbRef, cb }) => {
+        try { off(dbRef, 'value', cb); } catch (e) {}
+      });
+      activeSyncListeners = [];
+    }
+
+    function attachTeamListener(dbRef, cb, errCb) {
+      onValue(dbRef, cb, errCb);
+      activeSyncListeners.push({ dbRef, cb });
+    }
+
+    const ORDER_STATUS_CONFIG = {
+      preparing: {
+        label: 'Hazırlanıyor',
+        badge: 'bg-amber-100 text-amber-800 border border-amber-300',
+        dot: 'bg-amber-500'
+      },
+      shipping: {
+        label: 'Yolda',
+        badge: 'bg-sky-100 text-sky-800 border border-sky-300',
+        dot: 'bg-sky-500'
+      },
+      delivered: {
+        label: 'Teslim Edildi',
+        badge: 'bg-emerald-100 text-emerald-800 border border-emerald-300',
+        dot: 'bg-emerald-500'
+      }
+    };
+
+    const ORDER_STATUS_FLOW = ['preparing', 'shipping', 'delivered'];
+
+    const DEFAULT_PIPELINE_LABELS = {
+      white: { label: 'Lead', shortLabel: 'Lead' },
+      gray:  { label: 'Görüşüldü', shortLabel: 'Görüşüldü' },
+      blue:  { label: 'Son Karar', shortLabel: 'Karar' },
+      green: { label: 'Olumlu', shortLabel: 'Olumlu' },
+      red:   { label: 'Olumsuz', shortLabel: 'Olumsuz' }
+    };
+
+    window.pipelineLabels = JSON.parse(JSON.stringify(DEFAULT_PIPELINE_LABELS));
+
+    function applyPipelineLabelsToDOM() {
+      const stages = ['white', 'gray', 'blue', 'green', 'red'];
+      stages.forEach(st => {
+        const cfg = window.pipelineLabels[st] || DEFAULT_PIPELINE_LABELS[st];
+        const fltSpan = document.getElementById(`lbl-flt-${st}`);
+        const optBtn = document.getElementById(`opt-stage-${st}`);
+        if (fltSpan) fltSpan.textContent = cfg.label;
+        if (optBtn) optBtn.textContent = cfg.shortLabel || cfg.label;
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatShortNoteDate(isoOrTs) {
+      if (!isoOrTs) return '';
+      const d = new Date(isoOrTs);
+      if (isNaN(d.getTime())) return '';
+      const months = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+      const day = d.getDate();
+      const month = months[d.getMonth()];
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      return `${day} ${month} • ${hh}:${mm}`;
+    }
+
+    function formatRelativeDays(isoOrTs) {
+      if (!isoOrTs) return '';
+      const d = new Date(isoOrTs);
+      if (isNaN(d.getTime())) return '';
+      const now = new Date();
+      const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      const startTarget = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+      const diffDays = Math.floor((startToday - startTarget) / 86400000);
+      if (diffDays <= 0) return 'Bugün';
+      if (diffDays === 1) return 'Dün';
+      return `${diffDays} gün önce`;
+    }
+
+    function isStageWon(stageVal) {
+      return stageVal === 'green' || stageVal === 'stage_5';
+    }
+
+    function normalizeCustomer(raw = {}) {
+      const rawStage = raw.stage === 'stage_5' ? 'green' : raw.stage;
+      const stage = ['white', 'gray', 'blue', 'green', 'red'].includes(rawStage) ? rawStage : 'white';
+      const fallbackIso = raw.id && !isNaN(Number(raw.id))
+        ? new Date(Number(raw.id)).toISOString()
+        : new Date().toISOString();
+
+      let normalizedNotes = [];
+      if (Array.isArray(raw.notesList)) {
+        normalizedNotes = raw.notesList
+          .filter(n => n && typeof n.text === 'string' && n.text.trim())
+          .map((n, idx) => ({
+            id: String(n.id || `note_${idx}_${Date.now()}`),
+            text: n.text.trim(),
+            createdAt: n.createdAt || fallbackIso
+          }));
+      } else if (Array.isArray(raw.notes)) {
+        normalizedNotes = raw.notes
+          .filter(n => n && typeof n.text === 'string' && n.text.trim())
+          .map((n, idx) => ({
+            id: String(n.id || `note_${idx}_${Date.now()}`),
+            text: n.text.trim(),
+            createdAt: n.createdAt || fallbackIso
+          }));
+      } else {
+        const legacyStr = typeof raw.note === 'string' && raw.note.trim()
+          ? raw.note.trim()
+          : (typeof raw.notes === 'string' && raw.notes.trim() ? raw.notes.trim() : '');
+        if (legacyStr) {
+          normalizedNotes = [{
+            id: `legacy_${raw.id || '0'}`,
+            text: legacyStr,
+            createdAt: raw.updatedAt || fallbackIso
+          }];
+        }
+      }
+
+      normalizedNotes.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+      let normalizedOrders = [];
+      if (Array.isArray(raw.orders)) {
+        normalizedOrders = raw.orders
+          .filter(o => o && typeof o.items === 'string' && o.items.trim())
+          .map((o, idx) => ({
+            id: String(o.id || `ord_${idx}_${Date.now()}`),
+            items: o.items.trim(),
+            amount: o.amount ? String(o.amount).trim() : '',
+            status: ORDER_STATUS_FLOW.includes(o.status) ? o.status : 'preparing',
+            createdAt: o.createdAt || fallbackIso
+          }));
+      }
+
+      normalizedOrders.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+      const isActive = typeof raw.isActiveCustomer === 'boolean'
+        ? raw.isActiveCustomer
+        : (isStageWon(raw.stage) || normalizedOrders.length > 0);
+
+      return {
+        ...raw,
+        id: String(raw.id || Date.now()),
+        owner: raw.owner || '',
+        ownerUid: raw.ownerUid || '',
+        company: raw.company || '',
+        contact: raw.contact || '',
+        phone: raw.phone || '',
+        location: raw.location || '',
+        amount: raw.amount || '',
+        nextDate: raw.nextDate || '',
+        note: normalizedNotes.length ? normalizedNotes[0].text : '',
+        notesList: normalizedNotes,
+        orders: normalizedOrders,
+        isActiveCustomer: isActive,
+        stage,
+        externalSource: raw.externalSource || 'viracrm',
+        externalId: raw.externalId !== undefined ? raw.externalId : null,
+        externalStage: raw.externalStage !== undefined ? raw.externalStage : null,
+        updatedAt: raw.updatedAt || fallbackIso,
+        syncStatus: raw.syncStatus || 'local'
+      };
+    }
+
+    window.switchMainTab = function(tab) {
+      currentMainTab = tab;
+      const tabPipe = document.getElementById('mainTab-pipeline');
+      const tabCust = document.getElementById('mainTab-customers');
+      const cntPipe = document.getElementById('tabCnt-pipeline');
+      const cntCust = document.getElementById('tabCnt-customers');
+      const filterBar = document.getElementById('pipelineFilterBar');
+      const fabLabel = document.getElementById('fabLabel');
+
+      if (tab === 'pipeline') {
+        tabPipe.className = 'py-2 px-3 rounded-lg text-xs font-bold bg-slate-900 text-white shadow-2xs transition flex items-center justify-center gap-1.5 cursor-pointer';
+        cntPipe.className = 'text-[10px] px-1.5 py-0.2 rounded-full bg-white/15 text-slate-200';
+        tabCust.className = 'py-2 px-3 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1.5 cursor-pointer';
+        cntCust.className = 'text-[10px] px-1.5 py-0.2 rounded-full bg-slate-300/80 text-slate-700';
+        filterBar.classList.remove('hidden');
+        fabLabel.textContent = 'Yeni Müşteri Ekle';
+      } else {
+        tabCust.className = 'py-2 px-3 rounded-lg text-xs font-bold bg-emerald-700 text-white shadow-2xs transition flex items-center justify-center gap-1.5 cursor-pointer';
+        cntCust.className = 'text-[10px] px-1.5 py-0.2 rounded-full bg-white/20 text-white';
+        tabPipe.className = 'py-2 px-3 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1.5 cursor-pointer';
+        cntPipe.className = 'text-[10px] px-1.5 py-0.2 rounded-full bg-slate-300/80 text-slate-700';
+        filterBar.classList.add('hidden');
+        fabLabel.textContent = 'Aktif Müşteri Ekle';
+      }
+      window.renderList();
+    };
+
+    window.toggleActiveCustomerCard = async function(id, event) {
+      event.stopPropagation();
+      const c = allCustomers.find(x => x.id === id);
+      if (!c || !currentUserProfile) return;
+      const nextState = !c.isActiveCustomer;
+      const nowIso = new Date().toISOString();
+
+      try {
+        await update(ref(db, `teams/${currentUserProfile.team}/customers/${id}`), {
+          isActiveCustomer: nextState,
+          updatedAt: nowIso
+        });
+        window.showToast(nextState ? 'Müşterilerim listesine eklendi.' : 'Aktif müşteri listesinden çıkarıldı.');
+      } catch (err) {
+        window.showToast('Güncelleme hatası: ' + err.message);
+      }
+    };
+
+    window.exportTeamData = function() {
+      return allCustomers.map(c => {
+        const item = normalizeCustomer(c);
+        const stageCfg = window.pipelineLabels[item.stage] || DEFAULT_PIPELINE_LABELS.white;
+        const combinedNotes = item.notesList
+          .map(n => {
+            const stamp = formatShortNoteDate(n.createdAt);
+            return stamp ? `[${stamp}] ${n.text}` : n.text;
+          })
+          .join(' | ');
+
+        const latestOrder = item.orders.length ? item.orders[0] : null;
+        const latestOrderSummary = latestOrder
+          ? `${latestOrder.items}${latestOrder.amount ? ' (' + latestOrder.amount + ' TL)' : ''} - ${(ORDER_STATUS_CONFIG[latestOrder.status] || ORDER_STATUS_CONFIG.preparing).label} (${formatShortNoteDate(latestOrder.createdAt)})`
+          : '';
+
+        return {
+          id: item.id,
+          externalId: item.externalId,
+          externalSource: item.externalSource,
+          company: item.company,
+          name: item.contact,
+          phone: item.phone,
+          location: item.location,
+          amount: item.amount,
+          nextDate: item.nextDate,
+          stage: item.stage,
+          stageLabel: stageCfg.label,
+          isActiveCustomer: item.isActiveCustomer,
+          latestOrderSummary,
+          ordersCount: item.orders.length,
+          orders: item.orders,
+          externalStage: item.externalStage,
+          notes: combinedNotes,
+          notesList: item.notesList,
+          owner: item.owner,
+          syncStatus: item.syncStatus,
+          updatedAt: item.updatedAt
+        };
+      });
+    };
+
+    function syncModalOrderSectionUI() {
+      const toggleBtn = document.getElementById('modalActiveToggleBtn');
+      const orderSec = document.getElementById('orderSection');
+      if (!toggleBtn || !orderSec) return;
+
+      if (modalIsActiveCustomer) {
+        toggleBtn.textContent = '★ Aktif Müşteri';
+        toggleBtn.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 transition cursor-pointer';
+        orderSec.classList.remove('hidden');
+      } else {
+        toggleBtn.textContent = '☆ Müşteri Yap';
+        toggleBtn.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-300 hover:bg-slate-200 transition cursor-pointer';
+        orderSec.classList.add('hidden');
+      }
+      renderModalOrderHistory();
+    }
+
+    window.toggleModalActiveCustomer = function() {
+      modalIsActiveCustomer = !modalIsActiveCustomer;
+      if (modalIsActiveCustomer && selectedStage === 'white') {
+        window.selectStage('green');
+      }
+      syncModalOrderSectionUI();
+    };
+
+    function renderModalOrderHistory() {
+      const listEl = document.getElementById('orderHistoryList');
+      const countEl = document.getElementById('orderHistoryCount');
+      if (!listEl) return;
+
+      if (!activeModalOrders.length) {
+        if (countEl) countEl.textContent = '';
+        listEl.innerHTML = `<p class="text-[11px] text-slate-400 italic px-1">Henüz sipariş girilmedi.</p>`;
+        return;
+      }
+
+      if (countEl) countEl.textContent = `${activeModalOrders.length} sipariş`;
+
+      listEl.innerHTML = activeModalOrders.map(o => {
+        const stCfg = ORDER_STATUS_CONFIG[o.status] || ORDER_STATUS_CONFIG.preparing;
+        const stamp = formatShortNoteDate(o.createdAt);
+        return `
+          <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200/90 rounded-xl px-3 py-2">
+            <div class="min-w-0 flex-1">
+              <p class="text-xs font-semibold text-slate-800 break-words">${escapeHtml(o.items)}</p>
+              <div class="flex items-center gap-1.5 text-[10px] text-slate-400 mt-0.5">
+                ${stamp ? `<span>${escapeHtml(stamp)}</span>` : ''}
+                ${o.amount ? `<span>• <strong class="text-slate-600">${escapeHtml(o.amount)} ₺</strong></span>` : ''}
+              </div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="cycleOrderStatus('${escapeHtml(o.id)}')" title="Durumu Değiştir"
+                class="${stCfg.badge} px-2 py-1 rounded-full text-[10px] font-bold flex items-center gap-1 transition active:scale-95 cursor-pointer">
+                <span class="w-1.5 h-1.5 rounded-full ${stCfg.dot}"></span>
+                ${stCfg.label}
+              </button>
+              <button type="button" onclick="deleteHistoryOrder('${escapeHtml(o.id)}')" title="Siparişi Sil"
+                class="text-slate-400 hover:text-rose-600 hover:bg-rose-50 w-6 h-6 rounded-lg flex items-center justify-center text-sm leading-none transition cursor-pointer">
+                &times;
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.addQuickOrder = async function() {
+      const itemsInp = document.getElementById('orderItemsInput');
+      const amountInp = document.getElementById('orderAmountInput');
+      const items = itemsInp.value.trim();
+      if (!items) {
+        window.showToast('Sipariş içeriğini yazın.');
+        itemsInp.focus();
+        return;
+      }
+
+      const nowIso = new Date().toISOString();
+      const newOrder = {
+        id: 'ord_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        items,
+        amount: amountInp.value.trim(),
+        status: 'preparing',
+        createdAt: nowIso
+      };
+
+      activeModalOrders = [newOrder, ...activeModalOrders];
+      modalIsActiveCustomer = true;
+      itemsInp.value = '';
+      amountInp.value = '';
+      syncModalOrderSectionUI();
+
+      const editId = document.getElementById('editId').value;
+      if (editId && currentUserProfile) {
+        const companyVal = document.getElementById('companyInput').value.trim();
+        const existingRecord = allCustomers.find(x => x.id === editId);
+        const updatePayload = {
+          orders: activeModalOrders,
+          isActiveCustomer: true,
+          updatedAt: nowIso,
+          syncStatus: existingRecord ? (existingRecord.syncStatus || 'local') : 'local'
+        };
+        if (companyVal) {
+          updatePayload.company = companyVal;
+          updatePayload.contact = document.getElementById('contactInput').value.trim();
+          updatePayload.phone = document.getElementById('phoneInput').value.trim();
+          updatePayload.location = document.getElementById('locationInput').value.trim();
+          updatePayload.amount = document.getElementById('amountInput').value.trim();
+          updatePayload.nextDate = document.getElementById('nextDateInput').value;
+          updatePayload.stage = selectedStage;
+        }
+        try {
+          await update(ref(db, `teams/${currentUserProfile.team}/customers/${editId}`), updatePayload);
+          window.showToast('Sipariş eklendi.');
+        } catch (err) {
+          window.showToast('Sipariş kaydedilemedi: ' + err.message);
+        }
+      } else {
+        window.showToast('Sipariş eklendi, kartı kaydetmeyi unutmayın.');
+      }
+    };
+
+    window.cycleOrderStatus = async function(orderId) {
+      const idx = activeModalOrders.findIndex(o => o.id === orderId);
+      if (idx === -1) return;
+      const currentStatus = activeModalOrders[idx].status || 'preparing';
+      const nextStatus = ORDER_STATUS_FLOW[(ORDER_STATUS_FLOW.indexOf(currentStatus) + 1) % ORDER_STATUS_FLOW.length];
+      activeModalOrders[idx] = { ...activeModalOrders[idx], status: nextStatus };
+      renderModalOrderHistory();
+
+      const editId = document.getElementById('editId').value;
+      if (editId && currentUserProfile) {
+        const nowIso = new Date().toISOString();
+        try {
+          await update(ref(db, `teams/${currentUserProfile.team}/customers/${editId}`), {
+            orders: activeModalOrders,
+            updatedAt: nowIso
+          });
+        } catch (err) {
+          window.showToast('Durum güncellenemedi: ' + err.message);
+        }
+      }
+    };
+
+    window.deleteHistoryOrder = async function(orderId) {
+      if (!confirm('Bu siparişi silmek istediğine emin misin?')) return;
+      activeModalOrders = activeModalOrders.filter(o => o.id !== orderId);
+      renderModalOrderHistory();
+
+      const editId = document.getElementById('editId').value;
+      if (editId && currentUserProfile) {
+        const nowIso = new Date().toISOString();
+        try {
+          await update(ref(db, `teams/${currentUserProfile.team}/customers/${editId}`), {
+            orders: activeModalOrders,
+            updatedAt: nowIso
+          });
+          window.showToast('Sipariş silindi.');
+        } catch (err) {
+          window.showToast('Silme hatası: ' + err.message);
+        }
+      }
+    };
+
+    function renderModalNoteHistory() {
+      const section = document.getElementById('noteHistorySection');
+      const listEl = document.getElementById('noteHistoryList');
+      const countEl = document.getElementById('noteHistoryCount');
+      if (!section || !listEl) return;
+
+      if (!activeModalNotes.length) {
+        section.classList.add('hidden');
+        listEl.innerHTML = '';
+        return;
+      }
+
+      section.classList.remove('hidden');
+      if (countEl) countEl.textContent = `${activeModalNotes.length} kayıt`;
+
+      listEl.innerHTML = activeModalNotes.map(n => {
+        const stamp = formatShortNoteDate(n.createdAt);
+        return `
+          <div class="group flex items-start justify-between gap-2 bg-slate-50 border border-slate-200/90 rounded-xl px-3 py-2">
+            <div class="min-w-0 flex-1">
+              ${stamp ? `<span class="block text-[10px] font-medium text-slate-400 mb-0.5">${escapeHtml(stamp)}</span>` : ''}
+              <p class="text-xs text-slate-700 leading-relaxed whitespace-pre-line break-words">${escapeHtml(n.text)}</p>
+            </div>
+            <button type="button" onclick="deleteHistoryNote('${escapeHtml(n.id)}')" title="Notu Sil"
+              class="text-slate-400 hover:text-rose-600 hover:bg-rose-50 w-6 h-6 rounded-lg flex items-center justify-center text-sm leading-none shrink-0 transition cursor-pointer">
+              &times;
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.quickAddNoteToHistory = async function() {
+      window.stopSpeechSafely();
+      const inp = document.getElementById('noteInput');
+      let rawNote = inp.value.trim();
+      if (!rawNote) return;
+
+      if (window.wasNoteVoiceEntered && !rawNote.startsWith('🎙️')) {
+        rawNote = '🎙️ ' + rawNote;
+      }
+
+      const editId = document.getElementById('editId').value;
+      const nowIso = new Date().toISOString();
+      const newEntry = {
+        id: 'note_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        text: rawNote,
+        createdAt: nowIso
+      };
+
+      activeModalNotes = [newEntry, ...activeModalNotes];
+      inp.value = '';
+      window.wasNoteVoiceEntered = false;
+      window.updateNoteActionUI();
+      renderModalNoteHistory();
+
+      if (editId && currentUserProfile) {
+        const companyVal = document.getElementById('companyInput').value.trim();
+        const existingRecord = allCustomers.find(x => x.id === editId);
+        const updatePayload = {
+          notesList: activeModalNotes,
+          note: activeModalNotes.length ? activeModalNotes[0].text : '',
+          updatedAt: nowIso,
+          syncStatus: existingRecord ? (existingRecord.syncStatus || 'local') : 'local'
+        };
+        if (companyVal) {
+          updatePayload.company = companyVal;
+          updatePayload.contact = document.getElementById('contactInput').value.trim();
+          updatePayload.phone = document.getElementById('phoneInput').value.trim();
+          updatePayload.location = document.getElementById('locationInput').value.trim();
+          updatePayload.amount = document.getElementById('amountInput').value.trim();
+          updatePayload.nextDate = document.getElementById('nextDateInput').value;
+          updatePayload.stage = selectedStage;
+        }
+        try {
+          await update(ref(db, `teams/${currentUserProfile.team}/customers/${editId}`), updatePayload);
+          window.showToast('Not eklendi.');
+        } catch (err) {
+          window.showToast('Not kaydedilemedi: ' + err.message);
+        }
+      }
+    };
+
+    window.deleteHistoryNote = async function(noteId) {
+      if (!confirm('Bu notu silmek istediğine emin misin?')) return;
+
+      activeModalNotes = activeModalNotes.filter(n => n.id !== noteId);
+      renderModalNoteHistory();
+
+      const editId = document.getElementById('editId').value;
+      if (editId && currentUserProfile) {
+        const nowIso = new Date().toISOString();
+        const existingRecord = allCustomers.find(x => x.id === editId);
+        try {
+          await update(ref(db, `teams/${currentUserProfile.team}/customers/${editId}`), {
+            notesList: activeModalNotes,
+            note: activeModalNotes.length ? activeModalNotes[0].text : '',
+            updatedAt: nowIso,
+            syncStatus: existingRecord ? (existingRecord.syncStatus || 'local') : 'local'
+          });
+          window.showToast('Not silindi.');
+        } catch (err) {
+          window.showToast('Silme hatası: ' + err.message);
+        }
+      }
+    };
+
+    function syncAdminUIElements() {
+      const isAdmin = currentUserProfile?.role === 'admin';
+      const roleBadge = document.getElementById('settingsRoleBadge');
+      const rotateBtn = document.getElementById('rotateTeamCodeBtn');
+      const membersSec = document.getElementById('adminMembersSection');
+
+      if (roleBadge) {
+        if (isAdmin) {
+          roleBadge.textContent = 'Yönetici';
+          roleBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 border border-blue-200';
+        } else {
+          roleBadge.textContent = 'Saha Personeli';
+          roleBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200';
+        }
+      }
+
+      if (rotateBtn) rotateBtn.classList.toggle('hidden', !isAdmin);
+      if (membersSec) membersSec.classList.toggle('hidden', !isAdmin);
+
+      if (isAdmin) {
+        renderTeamMembersList();
+      }
+    }
+
+    function renderTeamMembersList() {
+      const listEl = document.getElementById('teamMembersList');
+      const countEl = document.getElementById('teamMembersCount');
+      if (!listEl) return;
+
+      const sorted = [...teamMembers].sort((a, b) => {
+        if (a.role === 'admin' && b.role !== 'admin') return -1;
+        if (a.role !== 'admin' && b.role === 'admin') return 1;
+        return (a.name || '').localeCompare(b.name || '', 'tr');
+      });
+
+      if (countEl) countEl.textContent = `${sorted.length} üye`;
+
+      if (!sorted.length) {
+        listEl.innerHTML = `<p class="text-[11px] text-slate-400 italic px-1">Kayıtlı ekip üyesi bulunamadı.</p>`;
+        return;
+      }
+
+      listEl.innerHTML = sorted.map(m => {
+        const isSelf = m.uid === currentUserProfile?.uid;
+        const isMemberAdmin = m.role === 'admin';
+        return `
+          <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200/90 rounded-xl px-3 py-2">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5">
+                <p class="text-xs font-bold text-slate-800 truncate">${escapeHtml(m.name || 'İsimsiz')}</p>
+                ${isMemberAdmin ? `<span class="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-blue-100 text-blue-800 border border-blue-200 shrink-0">Yönetici</span>` : ''}
+                ${isSelf ? `<span class="text-[9px] font-semibold text-slate-400 shrink-0">(Sen)</span>` : ''}
+              </div>
+              <p class="text-[11px] text-slate-500 truncate">${escapeHtml(m.email || '')}</p>
+            </div>
+            ${!isSelf ? `
+              <div class="flex items-center gap-1 shrink-0">
+                ${!isMemberAdmin ? `
+                  <button type="button" onclick="transferAdminRole('${escapeHtml(m.uid)}')" title="Yönetici Yetkisini Devret"
+                    class="px-2 py-1 rounded-lg bg-white hover:bg-blue-50 border border-slate-300 hover:border-blue-300 text-[10px] font-semibold text-slate-700 hover:text-blue-700 transition cursor-pointer">
+                    Yönetici Yap
+                  </button>
+                ` : ''}
+                <button type="button" onclick="removeTeamMember('${escapeHtml(m.uid)}')" title="Ekipten Çıkar"
+                  class="text-slate-400 hover:text-rose-600 hover:bg-rose-50 w-7 h-7 rounded-lg flex items-center justify-center text-base leading-none transition cursor-pointer">
+                  &times;
+                </button>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.transferAdminRole = async function(targetUid) {
+      if (currentUserProfile?.role !== 'admin') return;
+      const target = teamMembers.find(m => m.uid === targetUid);
+      if (!target) return;
+      if (!confirm(`"${target.name}" adlı üyeyi ekip yöneticisi yapmak istediğine emin misin? Sen saha personeli rolüne geçeceksin.`)) return;
+
+      const team = currentUserProfile.team;
+      const myUid = currentUserProfile.uid;
+
+      try {
+        await update(ref(db), {
+          [`teams/${team}/meta/adminUid`]: targetUid,
+          [`teams/${team}/members/${targetUid}/role`]: 'admin',
+          [`teams/${team}/members/${myUid}/role`]: 'member',
+          [`userProfiles/${targetUid}/role`]: 'admin',
+          [`userProfiles/${myUid}/role`]: 'member'
+        });
+        currentUserProfile.role = 'member';
+        syncAdminUIElements();
+        window.showToast(`Yöneticilik ${target.name} adlı üyeye devredildi.`);
+      } catch (err) {
+        window.showToast('Yetki devri hatası: ' + err.message);
+      }
+    };
+
+    window.removeTeamMember = async function(targetUid) {
+      if (currentUserProfile?.role !== 'admin' || targetUid === currentUserProfile.uid) return;
+      const target = teamMembers.find(m => m.uid === targetUid);
+      const targetName = target?.name || 'Bu üye';
+      if (!confirm(`"${targetName}" adlı üyeyi ekipten çıkarmak istediğine emin misin? Eklediği müşteri ve sipariş kayıtları ekipte kalacaktır.`)) return;
+
+      const team = currentUserProfile.team;
+      try {
+        await update(ref(db), {
+          [`teams/${team}/members/${targetUid}`]: null,
+          [`userProfiles/${targetUid}/team`]: null,
+          [`userProfiles/${targetUid}/role`]: null,
+          [`userProfiles/${targetUid}/removedFromTeam`]: true
+        });
+        window.showToast(`${targetName} ekipten çıkarıldı.`);
+      } catch (err) {
+        window.showToast('Üye çıkarma hatası: ' + err.message);
+      }
+    };
+
+    window.rotateTeamCode = async function() {
+      if (currentUserProfile?.role !== 'admin') return;
+      const oldTeam = currentUserProfile.team;
+      if (!confirm('Ekip kodunu yenilemek istediğine emin misin? Eski kod geçersiz olacak, mevcut ekip üyeleri otomatik olarak yeni koda aktarılacaktır.')) return;
+
+      const randPart = Math.random().toString(36).substring(2, 6).toUpperCase();
+      const basePrefix = oldTeam.replace(/-[A-Z0-9]{4}$/, '').slice(0, 8) || 'VIRA';
+      const newTeam = `${basePrefix}-${randPart}`;
+
+      try {
+        const oldTeamSnap = await get(ref(db, `teams/${oldTeam}`));
+        const oldTeamData = oldTeamSnap.exists() ? oldTeamSnap.val() : {};
+
+        const newTeamPayload = {
+          ...oldTeamData,
+          meta: {
+            ...(oldTeamData.meta || {}),
+            adminUid: currentUserProfile.uid,
+            rotatedFrom: oldTeam,
+            updatedAt: Date.now()
+          }
+        };
+
+        const multiUpdates = {
+          [`teams/${newTeam}`]: newTeamPayload,
+          [`teams/${oldTeam}`]: null
+        };
+
+        const memberIds = Object.keys(oldTeamData.members || {});
+        if (!memberIds.includes(currentUserProfile.uid)) {
+          memberIds.push(currentUserProfile.uid);
+        }
+        memberIds.forEach(uid => {
+          multiUpdates[`userProfiles/${uid}/team`] = newTeam;
+        });
+
+        await update(ref(db), multiUpdates);
+
+        currentUserProfile.team = newTeam;
+        document.getElementById('settingsTeamCode').textContent = newTeam;
+        startTeamSync();
+        window.showToast('Yeni ekip kodu oluşturuldu: ' + newTeam);
+      } catch (err) {
+        window.showToast('Ekip kodu yenilenemedi: ' + err.message);
+      }
+    };
+
+    window.deleteMyAccount = async function() {
+      const user = auth.currentUser;
+      if (!user || !currentUserProfile) return;
+
+      const isAdmin = currentUserProfile.role === 'admin';
+      const otherMembers = teamMembers.filter(m => m.uid !== user.uid);
+
+      if (isAdmin && otherMembers.length > 0) {
+        alert('Hesabınızı silmeden önce ekip üyelerinden birine yöneticilik devretmelisiniz (veya önce diğer üyeleri çıkarmalısınız).');
+        return;
+      }
+
+      if (!confirm('Hesabınız kalıcı olarak silinecek, ancak eklediğiniz müşteri ve sipariş kayıtları ekipte kalacaktır. Onaylıyor musunuz?')) {
+        return;
+      }
+
+      const team = currentUserProfile.team;
+      const uid = user.uid;
+
+      try {
+        isIntentionalAuthAction = true;
+        clearTeamListeners();
+
+        const cleanupUpdates = {
+          [`userProfiles/${uid}`]: null
+        };
+        if (team) {
+          cleanupUpdates[`teams/${team}/members/${uid}`] = null;
+          if (isAdmin && otherMembers.length === 0) {
+            cleanupUpdates[`teams/${team}/meta/adminUid`] = null;
+          }
+        }
+
+        await update(ref(db), cleanupUpdates);
+        await deleteUser(user);
+
+        window.closeSettingsModal();
+        currentUserProfile = null;
+        allCustomers = [];
+        teamMembers = [];
+        document.getElementById('loginScreen').classList.remove('hidden');
+        window.showAuthAlert('Hesabınız kalıcı olarak silindi. Müşteri ve sipariş kayıtlarınız ekip havuzunda korundu.', true);
+      } catch (err) {
+        isIntentionalAuthAction = false;
+        if (err.code === 'auth/requires-recent-login') {
+          window.showToast('Güvenlik gereği hesabınızı silmek için lütfen çıkış yapıp tekrar giriş yapın.');
+        } else {
+          window.showToast('Hesap silinemedi: ' + err.message);
+        }
+      }
+    };
+
+    window.openSettingsModal = function() {
+      if (!currentUserProfile) return;
+      ['white', 'gray', 'blue', 'green', 'red'].forEach(st => {
+        const inp = document.getElementById(`setStage-${st}`);
+        if (inp) {
+          inp.value = (window.pipelineLabels[st] || DEFAULT_PIPELINE_LABELS[st]).label;
+        }
+      });
+      document.getElementById('settingsTeamCode').textContent = currentUserProfile.team || '-';
+      syncAdminUIElements();
+      document.getElementById('settingsModal').classList.remove('hidden');
+    };
+
+    window.closeSettingsModal = function() {
+      document.getElementById('settingsModal').classList.add('hidden');
+    };
+
+    window.savePipelineLabels = async function() {
+      if (!currentUserProfile) return;
+      const stages = ['white', 'gray', 'blue', 'green', 'red'];
+      const payload = {};
+      stages.forEach(st => {
+        const val = (document.getElementById(`setStage-${st}`).value || '').trim();
+        const finalLabel = val || DEFAULT_PIPELINE_LABELS[st].label;
+        payload[st] = {
+          label: finalLabel,
+          shortLabel: finalLabel
+        };
+      });
+
+      try {
+        await set(ref(db, `teams/${currentUserProfile.team}/settings/pipelineLabels`), payload);
+        window.showToast('Aşama isimleri ekip için güncellendi.');
+      } catch (err) {
+        window.showToast('Kaydetme hatası: ' + err.message);
+      }
+    };
+
+    window.resetPipelineLabels = async function() {
+      if (!currentUserProfile) return;
+      try {
+        await remove(ref(db, `teams/${currentUserProfile.team}/settings/pipelineLabels`));
+        ['white', 'gray', 'blue', 'green', 'red'].forEach(st => {
+          const inp = document.getElementById(`setStage-${st}`);
+          if (inp) inp.value = DEFAULT_PIPELINE_LABELS[st].label;
+        });
+        window.showToast('Varsayılan aşama isimlerine dönüldü.');
+      } catch (err) {
+        window.showToast('Sıfırlama hatası: ' + err.message);
+      }
+    };
+
+    window.copyTeamCode = async function() {
+      const code = currentUserProfile?.team || '';
+      if (!code) return;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(code);
+        } else {
+          const tmp = document.createElement('textarea');
+          tmp.value = code;
+          document.body.appendChild(tmp);
+          tmp.select();
+          document.execCommand('copy');
+          document.body.removeChild(tmp);
+        }
+        window.showToast('Ekip kodu kopyalandı: ' + code);
+      } catch (e) {
+        window.showToast('Ekip kodu: ' + code);
+      }
+    };
+
+    window.downloadTeamCSV = function() {
+      const rows = window.exportTeamData();
+      if (!rows.length) {
+        window.showToast('İndirilecek müşteri kaydı bulunamadı.');
+        return;
+      }
+
+      const headers = [
+        'Firma Adı',
+        'Yetkili Kişi',
+        'Telefon',
+        'Konum / Harita Linki',
+        'Tutar (TL)',
+        'Aşama Adı',
+        'Aktif Müşteri',
+        'Son Sipariş Özeti',
+        'Toplam Sipariş',
+        'Sonraki Ziyaret',
+        'Görüşme Notları',
+        'Sorumlu Satışçı',
+        'Kaynak',
+        'Son Güncelleme Tarihi'
+      ];
+
+      const escapeCsv = (val) => {
+        const str = val === null || val === undefined ? '' : String(val);
+        return `"${str.replace(/"/g, '""')}"`;
+      };
+
+      const formatDateTr = (iso) => {
+        if (!iso) return '';
+        const d = new Date(iso);
+        if (isNaN(d.getTime())) return iso;
+        return d.toLocaleString('tr-TR', {
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+      };
+
+      const csvLines = [
+        headers.map(escapeCsv).join(';'),
+        ...rows.map(r => [
+          r.company,
+          r.name,
+          r.phone,
+          r.location,
+          r.amount,
+          r.stageLabel,
+          r.isActiveCustomer ? 'Evet' : 'Hayır',
+          r.latestOrderSummary,
+          r.ordersCount,
+          r.nextDate,
+          r.notes,
+          r.owner,
+          r.externalSource,
+          formatDateTr(r.updatedAt)
+        ].map(escapeCsv).join(';'))
+      ];
+
+      const csvContent = '\uFEFF' + csvLines.join('\r\n');
+      const teamSlug = (currentUserProfile?.team || 'EKIP').toLowerCase();
+      const dateSlug = new Date().toISOString().slice(0, 10);
+      const fileName = `viracrm-${teamSlug}-${dateSlug}.csv`;
+
+      try {
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = fileName;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        window.showToast('Müşteri listesi CSV olarak indirildi.');
+      } catch (e) {
+        const encodedUri = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csvContent);
+        const link = document.createElement('a');
+        link.href = encodedUri;
+        link.download = fileName;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        window.showToast('Müşteri listesi indirildi.');
+      }
+    };
+
+    function translateFirebaseError(code) {
+      const map = {
+        'auth/invalid-email': 'Geçersiz bir e-posta adresi girdiniz.',
+        'auth/user-not-found': 'Bu e-posta ile kayıtlı kullanıcı bulunamadı.',
+        'auth/wrong-password': 'Şifre hatalı, tekrar deneyin.',
+        'auth/invalid-credential': 'E-posta veya şifre hatalı.',
+        'auth/email-already-
