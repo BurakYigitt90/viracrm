@@ -47,6 +47,14 @@ jobs:
           EOF
           npx cap add android
 
+      - name: Uygulama ikonunu oluştur (logo.png varsa)
+        run: |
+          if [ -f logo.png ]; then
+            mkdir -p assets
+            cp logo.png assets/icon.png
+            npx -y @capacitor/assets generate --android
+          fi
+
       - name: GPS ve Mikrofon izinlerini ekle
         run: |
           python3 -c '
